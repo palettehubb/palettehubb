@@ -113,7 +113,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: 'daily',
       priority: 1.0,
-      images: [`${baseUrl}/images/hero/hero-slide-1.png`],
+      images: [`${baseUrl}/images/hero/hero-slide-1.jpeg`],
     },
     {
       url: `${baseUrl}/shop`,

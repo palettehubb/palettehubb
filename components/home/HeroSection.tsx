@@ -10,7 +10,7 @@ const SLIDES = [
     id: 1,
     headline: 'Unveil Your Beauty with Every Wear',
     subtitle: 'Curated fashion, tailored silhouettes & timeless lifestyle accessories.',
-    image: '/images/hero/hero-slide-1-hd.png',
+    image: '/images/hero/hero-slide-1.jpeg',
     ctaText: 'See Collections',
     ctaLink: '/shop',
     imageContainerClass: 'w-full',

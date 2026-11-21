@@ -8,7 +8,7 @@ export default function TrustBenefits() {
   const benefits = [
     {
       icon: Diamond,
-      title: 'Worldwide Delivery',
+      title: 'Worldwide Dropshipping',
       description: 'Get your favorite styles anywhere in the world.',
     },
     {
@@ -34,10 +34,10 @@ export default function TrustBenefits() {
       <div className="hidden md:block max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative w-full rounded-2xl sm:rounded-3xl lg:rounded-[2rem] overflow-hidden bg-[#faf6f3] shadow-md border border-[#ede5db]/80 group">
           <Image
-            src="/images/why-choose-us/why-choose-us-banner-delivery.jpg"
-            alt="Why Choose PALETTE HUB — Premier Fashion Dropshipping Dubai UAE"
+            src="/images/why-choose-us/why-chhose-us.jpeg"
+            alt="Why Choose PALETTE HUB — Premier Fashion Collections Dubai UAE"
             width={2048}
-            height={826}
+            height={824}
             className="w-full h-auto object-cover transform scale-[1.002] transition-transform duration-700 group-hover:scale-[1.008]"
             priority
             sizes="(max-width: 1280px) 100vw, 1280px"
