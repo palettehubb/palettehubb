@@ -7,8 +7,9 @@ import TrustBenefits from '@/components/home/TrustBenefits';
 import connectToDatabase from '@/lib/db';
 import Product from '@/models/Product';
 import Category from '@/models/Category';
+import Banner from '@/models/Banner';
 import memoryStore from '@/lib/memoryStore';
-import { IProduct, ICategory } from '@/types';
+import { IProduct, ICategory, IBanner } from '@/types';
 import { SITE_URL, getBreadcrumbSchema } from '@/lib/seo';
 
 export const metadata: Metadata = {
@@ -51,14 +52,16 @@ export const instant = false;
 async function getHomePageData(): Promise<{
   featuredProducts: IProduct[];
   categories: ICategory[];
+  banners: IBanner[];
 }> {
   let featuredProducts: IProduct[] = [];
   let categories: ICategory[] = [];
+  let banners: IBanner[] = [];
 
   try {
     const db = await connectToDatabase();
     if (db) {
-      const [prods, cats] = await Promise.all([
+      const [prods, cats, dbBanners] = await Promise.all([
         Product.find({ isFeatured: true, isAvailable: true })
           .select('name slug price originalPrice discountPercent images rating category stock isFeatured deliveryChargeInsideDubai deliveryChargeOutsideDubai tax')
           .limit(8)
@@ -67,6 +70,9 @@ async function getHomePageData(): Promise<{
           .select('name slug description image itemCount order')
           .sort({ order: 1 })
           .lean(),
+        Banner.find({ isActive: true })
+          .sort({ order: 1, createdAt: 1 })
+          .lean(),
       ]);
 
       if (prods && prods.length > 0) {
@@ -74,6 +80,9 @@ async function getHomePageData(): Promise<{
       }
       if (cats && cats.length > 0) {
         categories = JSON.parse(JSON.stringify(cats));
+      }
+      if (dbBanners && dbBanners.length > 0) {
+        banners = JSON.parse(JSON.stringify(dbBanners));
       }
     }
   } catch (e) {
@@ -87,13 +96,16 @@ async function getHomePageData(): Promise<{
   if (featuredProducts.length === 0 && memoryStore.products.length > 0) {
     featuredProducts = memoryStore.products.filter((p) => p.isFeatured).slice(0, 8);
   }
+  if (banners.length === 0 && memoryStore.banners && memoryStore.banners.length > 0) {
+    banners = memoryStore.banners;
+  }
 
-  return { featuredProducts, categories };
+  return { featuredProducts, categories, banners };
 }
 
 
 export default async function HomePage() {
-  const { featuredProducts, categories } = await getHomePageData();
+  const { featuredProducts, categories, banners } = await getHomePageData();
 
   const homeBreadcrumb = getBreadcrumbSchema([{ name: 'Home', url: '/' }]);
 
@@ -105,7 +117,7 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(homeBreadcrumb) }}
       />
       {/* 1. Hero Section - Renders instantly */}
-      <HeroSection />
+      <HeroSection initialBanners={banners} />
 
       {/* 2. Shop By Category */}
       <CategoryGrid initialCategories={categories} />

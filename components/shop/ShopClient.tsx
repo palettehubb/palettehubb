@@ -131,13 +131,32 @@ export default function ShopClient({
     }
   }, [categoryList.length]);
 
+  const normalizeCat = (str: string) =>
+    str.toLowerCase().replace(/[^a-z0-9]/g, '');
+
   const getSubcategoriesForCategory = (catName: string): string[] => {
+    const targetNorm = normalizeCat(catName);
     const catObj = categoryList.find(
       (c) =>
+        normalizeCat(c.name) === targetNorm ||
+        normalizeCat(c.slug) === targetNorm ||
         c.name.toLowerCase() === catName.toLowerCase() ||
         c.slug.toLowerCase() === catName.toLowerCase()
     );
     return catObj?.subcategories || [];
+  };
+
+  const getCategoryDisplayName = (catIdentifier: string): string => {
+    if (!catIdentifier || catIdentifier === 'all') return 'All Collections';
+    const targetNorm = normalizeCat(catIdentifier);
+    const catObj = categoryList.find(
+      (c) =>
+        normalizeCat(c.name) === targetNorm ||
+        normalizeCat(c.slug) === targetNorm ||
+        c.name.toLowerCase() === catIdentifier.toLowerCase() ||
+        c.slug.toLowerCase() === catIdentifier.toLowerCase()
+    );
+    return catObj ? catObj.name : catIdentifier;
   };
 
   const handleSelectCategory = (cat: string) => {
@@ -173,14 +192,37 @@ export default function ShopClient({
   const filteredProducts = useMemo(() => {
     let result = [...products];
 
-    // Category filter
+    // Category filter: match against slug, name, or normalized text
     if (selectedCategory && selectedCategory !== 'all') {
-      const lower = selectedCategory.toLowerCase();
-      result = result.filter(
-        (p) =>
-          p.category.toLowerCase() === lower ||
-          p.category.toLowerCase().includes(lower)
+      const selectedNorm = normalizeCat(selectedCategory);
+      const catObj = categoryList.find(
+        (c) =>
+          normalizeCat(c.name) === selectedNorm ||
+          normalizeCat(c.slug) === selectedNorm ||
+          c.name.toLowerCase() === selectedCategory.toLowerCase() ||
+          c.slug.toLowerCase() === selectedCategory.toLowerCase()
       );
+
+      const validNames = new Set<string>();
+      validNames.add(selectedNorm);
+      if (catObj) {
+        validNames.add(normalizeCat(catObj.name));
+        validNames.add(normalizeCat(catObj.slug));
+        validNames.add(catObj.name.toLowerCase());
+        validNames.add(catObj.slug.toLowerCase());
+      }
+      validNames.add(selectedCategory.toLowerCase());
+
+      result = result.filter((p) => {
+        const prodCatLower = (p.category || '').toLowerCase();
+        const prodCatNorm = normalizeCat(p.category || '');
+        return (
+          validNames.has(prodCatNorm) ||
+          validNames.has(prodCatLower) ||
+          (catObj && prodCatLower.includes(catObj.name.toLowerCase())) ||
+          prodCatLower.includes(selectedCategory.toLowerCase())
+        );
+      });
     }
 
     // Subcategory filter
@@ -292,8 +334,8 @@ export default function ShopClient({
                   ? 'Your Wishlist'
                   : selectedCategory !== 'all'
                   ? selectedSubcategory !== 'all'
-                    ? `${selectedCategory} — ${selectedSubcategory}`
-                    : selectedCategory
+                    ? `${getCategoryDisplayName(selectedCategory)} — ${selectedSubcategory}`
+                    : getCategoryDisplayName(selectedCategory)
                   : 'All Collections'}
               </h1>
               <p className="text-xs sm:text-sm text-neutral-500 mt-1">
@@ -398,10 +440,25 @@ export default function ShopClient({
                 </button>
 
                 {categories.map((cat) => {
-                  const count = products.filter(
-                    (p) => p.category.toLowerCase() === cat.toLowerCase()
-                  ).length;
-                  const isSelected = selectedCategory.toLowerCase() === cat.toLowerCase();
+                  const catNorm = normalizeCat(cat);
+                  const count = products.filter((p) => {
+                    const pNorm = normalizeCat(p.category || '');
+                    return pNorm === catNorm || p.category.toLowerCase() === cat.toLowerCase();
+                  }).length;
+
+                  const selectedNorm = normalizeCat(selectedCategory);
+                  const selectedCatObj = categoryList.find(
+                    (c) =>
+                      normalizeCat(c.name) === selectedNorm ||
+                      normalizeCat(c.slug) === selectedNorm
+                  );
+
+                  const isSelected =
+                    selectedNorm === catNorm ||
+                    (selectedCatObj && normalizeCat(selectedCatObj.name) === catNorm) ||
+                    (selectedCatObj && normalizeCat(selectedCatObj.slug) === catNorm) ||
+                    selectedCategory.toLowerCase() === cat.toLowerCase();
+
                   const catSubcats = getSubcategoriesForCategory(cat);
 
                   return (
@@ -551,15 +608,24 @@ export default function ShopClient({
                       : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-700'
                   }`}
                 >
-                  All {selectedCategory}
+                  All {getCategoryDisplayName(selectedCategory)}
                 </button>
 
                 {currentCategorySubcategories.map((sub) => {
                   const isSubActive = selectedSubcategory.toLowerCase() === sub.toLowerCase();
+                  const selectedNorm = normalizeCat(selectedCategory);
+                  const selectedCatObj = categoryList.find(
+                    (c) =>
+                      normalizeCat(c.name) === selectedNorm ||
+                      normalizeCat(c.slug) === selectedNorm
+                  );
+                  const targetCatName = selectedCatObj ? selectedCatObj.name.toLowerCase() : selectedCategory.toLowerCase();
+
                   const subCount = products.filter(
                     (p) =>
-                      (p.category.toLowerCase() === selectedCategory.toLowerCase() ||
-                       p.category.toLowerCase().includes(selectedCategory.toLowerCase())) &&
+                      (normalizeCat(p.category || '') === selectedNorm ||
+                       (selectedCatObj && normalizeCat(p.category || '') === normalizeCat(selectedCatObj.name)) ||
+                       p.category.toLowerCase().includes(targetCatName)) &&
                       p.subcategory?.toLowerCase() === sub.toLowerCase()
                   ).length;
 
@@ -758,7 +824,18 @@ export default function ShopClient({
                       All Categories
                     </button>
                     {categories.map((c) => {
-                      const isCatActive = selectedCategory === c;
+                      const cNorm = normalizeCat(c);
+                      const selectedNorm = normalizeCat(selectedCategory);
+                      const selectedCatObj = categoryList.find(
+                        (cat) =>
+                          normalizeCat(cat.name) === selectedNorm ||
+                          normalizeCat(cat.slug) === selectedNorm
+                      );
+                      const isCatActive =
+                        selectedNorm === cNorm ||
+                        (selectedCatObj && normalizeCat(selectedCatObj.name) === cNorm) ||
+                        (selectedCatObj && normalizeCat(selectedCatObj.slug) === cNorm) ||
+                        selectedCategory.toLowerCase() === c.toLowerCase();
                       const catSubcats = getSubcategoriesForCategory(c);
 
                       return (

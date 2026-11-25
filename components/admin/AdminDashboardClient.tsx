@@ -33,8 +33,11 @@ import {
   Filter,
   Lock,
   Bell,
+  Image as ImageIcon,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
-import { IOrder, IProduct, ISupplier, ICategory, ICoupon, OrderStatus } from '@/types';
+import { IOrder, IProduct, ISupplier, ICategory, ICoupon, IBanner, OrderStatus } from '@/types';
 import { requestNotificationPermission, showDeviceNotification, playOrderChime } from '@/lib/clientNotification';
 
 type AdminTab =
@@ -45,7 +48,8 @@ type AdminTab =
   | 'bestselling'
   | 'offers'
   | 'alerts'
-  | 'overview';
+  | 'overview'
+  | 'banners';
 
 export default function AdminDashboardClient() {
   const [activeTab, setActiveTab] = useState<AdminTab>('inventory');
@@ -56,7 +60,22 @@ export default function AdminDashboardClient() {
   const [categories, setCategories] = useState<ICategory[]>([]);
   const [suppliers, setSuppliers] = useState<ISupplier[]>([]);
   const [coupons, setCoupons] = useState<ICoupon[]>([]);
+  const [banners, setBanners] = useState<IBanner[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Banner modal states
+  const [bannerModalOpen, setBannerModalOpen] = useState(false);
+  const [editingBannerId, setEditingBannerId] = useState<string | null>(null);
+  const [bannerTitle, setBannerTitle] = useState('');
+  const [bannerSubtitle, setBannerSubtitle] = useState('');
+  const [bannerCtaText, setBannerCtaText] = useState('See Collections');
+  const [bannerCtaLink, setBannerCtaLink] = useState('/shop');
+  const [bannerOrder, setBannerOrder] = useState<string>('0');
+  const [bannerImages, setBannerImages] = useState<string[]>([]);
+  const [bannerImageMode, setBannerImageMode] = useState<'upload' | 'url'>('upload');
+  const [bannerUrlInput, setBannerUrlInput] = useState('');
+  const [savingBanner, setSavingBanner] = useState(false);
+  const bannerFileInputRef = useRef<HTMLInputElement>(null);
 
   // Search & filter states
   const [searchQuery, setSearchQuery] = useState('');
@@ -149,22 +168,24 @@ export default function AdminDashboardClient() {
   const fetchAdminData = async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const [statsRes, ordersRes, prodsRes, suppRes, catRes, coupRes] = await Promise.all([
+      const [statsRes, ordersRes, prodsRes, suppRes, catRes, coupRes, bannersRes] = await Promise.all([
         fetch('/api/admin/stats', { cache: 'no-store' }),
         fetch('/api/orders', { cache: 'no-store' }),
         fetch('/api/products', { cache: 'no-store' }),
         fetch('/api/admin/suppliers', { cache: 'no-store' }),
         fetch('/api/categories', { cache: 'no-store' }),
         fetch('/api/coupons', { cache: 'no-store' }),
+        fetch('/api/banners', { cache: 'no-store' }),
       ]);
 
-      const [statsData, ordersData, prodsData, suppData, catData, coupData] = await Promise.all([
+      const [statsData, ordersData, prodsData, suppData, catData, coupData, bannersData] = await Promise.all([
         statsRes.json(),
         ordersRes.json(),
         prodsRes.json(),
         suppRes.json(),
         catRes.json(),
         coupRes.json(),
+        bannersRes.json(),
       ]);
 
       if (statsData.success) setStats(statsData.stats);
@@ -173,6 +194,9 @@ export default function AdminDashboardClient() {
       if (suppData.success) setSuppliers(suppData.suppliers);
       if (catData.success) setCategories(catData.categories);
       if (coupData.success) setCoupons(coupData.coupons);
+      if (bannersData.success && Array.isArray(bannersData.banners)) {
+        setBanners(bannersData.banners.sort((a: IBanner, b: IBanner) => a.order - b.order));
+      }
     } catch (e) {
       console.error('Error fetching admin info', e);
     } finally {
@@ -190,6 +214,7 @@ export default function AdminDashboardClient() {
       setNotifGranted(Notification.permission === 'granted');
     }
   }, []);
+
 
   const handleToggleNotifications = async () => {
     const granted = await requestNotificationPermission();
@@ -1100,6 +1125,212 @@ export default function AdminDashboardClient() {
     }
   };
 
+  // ----------------------------------------------------
+  // BANNER MANAGEMENT HANDLERS (Change Banner Section)
+  // ----------------------------------------------------
+
+  // Device image upload for banner (Single or Multiple)
+  const handleBannerDeviceUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    setUploadingImage(true);
+    for (const file of Array.from(files)) {
+      if (!file.type.startsWith('image/')) {
+        alert('Please select an image file (PNG, JPG, WEBP, AVIF).');
+        continue;
+      }
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('folder', 'palettehubb/banners');
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          body: formData,
+        });
+        const data = await res.json();
+        if (data.success && data.url) {
+          setBannerImages((prev) => [...prev, data.url]);
+          showToast('Banner image uploaded to Cloudinary CDN!');
+        } else {
+          alert(data.error || 'Cloudinary banner upload failed');
+        }
+      } catch {
+        alert('Error uploading banner to Cloudinary');
+      }
+    }
+    setUploadingImage(false);
+    if (e.target) e.target.value = '';
+  };
+
+  const handleOpenAddBanner = () => {
+    setEditingBannerId(null);
+    setBannerTitle('');
+    setBannerSubtitle('');
+    setBannerCtaText('See Collections');
+    setBannerCtaLink('/shop');
+    setBannerOrder(String(banners.length));
+    setBannerImages([]);
+    setBannerUrlInput('');
+    setBannerModalOpen(true);
+  };
+
+  const handleOpenEditBanner = (b: IBanner) => {
+    setEditingBannerId(b._id || null);
+    setBannerTitle(b.title || '');
+    setBannerSubtitle(b.subtitle || '');
+    setBannerCtaText(b.ctaText || 'See Collections');
+    setBannerCtaLink(b.ctaLink || '/shop');
+    setBannerOrder(String(b.order));
+    setBannerImages(b.image ? [b.image] : []);
+    setBannerUrlInput('');
+    setBannerModalOpen(true);
+  };
+
+  const handleSaveBanner = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const imgs = [...bannerImages];
+    if (bannerUrlInput.trim()) {
+      imgs.push(bannerUrlInput.trim());
+    }
+
+    if (imgs.length === 0) {
+      alert('Please provide or upload at least one banner image.');
+      return;
+    }
+
+    setSavingBanner(true);
+    try {
+      if (editingBannerId) {
+        // Edit existing banner
+        const payload = {
+          id: editingBannerId,
+          title: bannerTitle.trim(),
+          subtitle: bannerSubtitle.trim(),
+          ctaText: bannerCtaText.trim(),
+          ctaLink: bannerCtaLink.trim(),
+          order: Number(bannerOrder) || 0,
+          image: imgs[0],
+        };
+
+        // Instant optimistic update
+        setBanners((prev) =>
+          prev
+            .map((b) => (b._id === editingBannerId ? { ...b, ...payload } : b))
+            .sort((a, b) => a.order - b.order)
+        );
+        setBannerModalOpen(false);
+        showToast('Banner updated successfully!');
+
+        const res = await fetch('/api/banners', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (data.success && data.banner) {
+          fetchAdminData(true);
+        } else {
+          showToast(data.error || 'Failed to update banner');
+          fetchAdminData(true);
+        }
+      } else {
+        // Add new banner(s)
+        const payload = {
+          title: bannerTitle.trim(),
+          subtitle: bannerSubtitle.trim(),
+          ctaText: bannerCtaText.trim(),
+          ctaLink: bannerCtaLink.trim(),
+          order: Number(bannerOrder) || banners.length,
+          images: imgs,
+        };
+
+        setBannerModalOpen(false);
+        showToast(`Adding ${imgs.length} banner(s)...`);
+
+        const res = await fetch('/api/banners', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('Header banner(s) published successfully!');
+          fetchAdminData(true);
+        } else {
+          showToast(data.error || 'Failed to add banner');
+          fetchAdminData(true);
+        }
+      }
+    } catch {
+      showToast('Error saving banner');
+    } finally {
+      setSavingBanner(false);
+    }
+  };
+
+  const handleDeleteBanner = async (id?: string) => {
+    if (!id) return;
+    if (!confirm('Are you sure you want to permanently delete this header banner?')) return;
+
+    // Optimistic delete
+    setBanners((prev) => prev.filter((b) => b._id !== id));
+    showToast('Banner deleted.');
+
+    try {
+      const res = await fetch(`/api/banners?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json();
+      if (!data.success) {
+        showToast(data.error || 'Failed to delete banner on server');
+        fetchAdminData(true);
+      }
+    } catch {
+      showToast('Network error while deleting banner');
+      fetchAdminData(true);
+    }
+  };
+
+  const handleReorderBanner = async (bannerId: string, direction: 'up' | 'down') => {
+    const sorted = [...banners].sort((a, b) => a.order - b.order);
+    const index = sorted.findIndex((b) => b._id === bannerId);
+    if (index === -1) return;
+
+    const swapIndex = direction === 'up' ? index - 1 : index + 1;
+    if (swapIndex < 0 || swapIndex >= sorted.length) return;
+
+    // Swap positions
+    const tempOrder = sorted[index].order;
+    sorted[index].order = sorted[swapIndex].order;
+    sorted[swapIndex].order = tempOrder;
+
+    // Normalize order if same
+    if (sorted[index].order === sorted[swapIndex].order) {
+      sorted.forEach((b, idx) => {
+        b.order = idx;
+      });
+    }
+
+    const newSorted = [...sorted].sort((a, b) => a.order - b.order);
+    setBanners(newSorted);
+
+    const reorderPayload = newSorted.map((b, idx) => ({
+      id: b._id,
+      order: idx,
+    }));
+
+    try {
+      await fetch('/api/banners', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reorder: reorderPayload }),
+      });
+    } catch (err) {
+      console.error('Failed to sync reorder', err);
+    }
+  };
+
   // Filtered Products for Inventory
   const filteredProducts = products.filter((p) => {
     const matchesQuery =
@@ -1318,7 +1549,23 @@ export default function AdminDashboardClient() {
             )}
           </button>
 
-          {/* 8. Overview */}
+          {/* 8. Change Banner */}
+          <button
+            onClick={() => setActiveTab('banners')}
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              activeTab === 'banners'
+                ? 'bg-black text-white shadow-sm'
+                : 'bg-white text-neutral-700 hover:bg-neutral-100 border border-neutral-200'
+            }`}
+          >
+            <ImageIcon className="w-4 h-4 text-rose-500" />
+            <span>Change Banner</span>
+            <span className="bg-neutral-200 text-neutral-800 text-[10px] px-1.5 py-0.2 rounded-full font-bold">
+              {banners.length}
+            </span>
+          </button>
+
+          {/* 9. Overview */}
           <button
             onClick={() => setActiveTab('overview')}
             className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
@@ -2359,6 +2606,134 @@ export default function AdminDashboardClient() {
           </div>
         )}
 
+        {/* TAB 8: CHANGE BANNER (Manage Header Hero Images & Order) */}
+        {activeTab === 'banners' && (
+          <div className="space-y-6 animate-in fade-in duration-150">
+            {/* Header Action Bar */}
+            <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-neutral-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="font-extrabold text-base text-neutral-900 flex items-center gap-2">
+                  <ImageIcon className="w-5 h-5 text-rose-500" />
+                  <span>Header Hero Banners ({banners.length})</span>
+                </h3>
+                <p className="text-xs text-neutral-500 mt-0.5">
+                  Manage the rotating hero banner images on your homepage. Upload single or multiple images, reorder sequence, and delete in real-time.
+                </p>
+              </div>
+
+              <button
+                onClick={handleOpenAddBanner}
+                className="bg-black hover:bg-neutral-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer self-start sm:self-auto shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Banner</span>
+              </button>
+            </div>
+
+            {/* Banners Grid / List */}
+            {banners.length === 0 ? (
+              <div className="bg-white rounded-3xl p-12 text-center border border-neutral-200">
+                <ImageIcon className="w-12 h-12 text-neutral-300 mx-auto mb-3" />
+                <h4 className="font-bold text-sm text-neutral-900 mb-1">No custom header banners yet</h4>
+                <p className="text-xs text-neutral-500 mb-5 max-w-sm mx-auto">
+                  Your store is currently using the default curated atelier slides. Add your own custom brand images to showcase new drops.
+                </p>
+                <button
+                  onClick={handleOpenAddBanner}
+                  className="bg-black text-white text-xs font-bold px-5 py-2.5 rounded-full hover:bg-neutral-800 transition-colors cursor-pointer"
+                >
+                  + Add First Header Banner
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {banners.map((b, idx) => (
+                  <div
+                    key={b._id || idx}
+                    className="bg-white rounded-2xl sm:rounded-3xl border border-neutral-200/80 shadow-sm overflow-hidden flex flex-col justify-between group hover:shadow-md transition-all"
+                  >
+                    <div>
+                      {/* Banner Image Preview Container */}
+                      <div className="relative aspect-[16/9] w-full bg-neutral-100 overflow-hidden">
+                        <Image
+                          src={b.image}
+                          alt={b.title || 'Header Banner'}
+                          fill
+                          className="object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute top-2 left-2 bg-black/75 backdrop-blur-sm text-white text-[10px] font-black px-2.5 py-1 rounded-full shadow-sm">
+                          Order #{b.order + 1}
+                        </div>
+                      </div>
+
+                      {/* Details */}
+                      <div className="p-4 space-y-1.5">
+                        <h4 className="font-extrabold text-sm text-neutral-900 line-clamp-1">
+                          {b.title || <span className="text-neutral-400 italic">No Title</span>}
+                        </h4>
+                        <p className="text-xs text-neutral-500 line-clamp-2">
+                          {b.subtitle || <span className="text-neutral-400 italic">No subtitle description</span>}
+                        </p>
+                        <div className="pt-2 flex items-center gap-2 text-[11px] text-neutral-600">
+                          <span className="font-semibold text-neutral-900 bg-neutral-100 px-2 py-0.5 rounded-md">
+                            CTA: {b.ctaText || 'See Collections'}
+                          </span>
+                          <span className="text-neutral-400 truncate">→ {b.ctaLink || '/shop'}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Footer Actions: Reorder & Delete */}
+                    <div className="p-3 bg-neutral-50 border-t border-neutral-100 flex items-center justify-between gap-2">
+                      {/* Order Controls */}
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => handleReorderBanner(b._id!, 'up')}
+                          disabled={idx === 0}
+                          title="Move Up"
+                          className="p-1.5 rounded-lg bg-white border border-neutral-200 text-neutral-700 hover:bg-neutral-100 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleReorderBanner(b._id!, 'down')}
+                          disabled={idx === banners.length - 1}
+                          title="Move Down"
+                          className="p-1.5 rounded-lg bg-white border border-neutral-200 text-neutral-700 hover:bg-neutral-100 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="text-[10px] font-bold text-neutral-400 ml-1">
+                          Pos: {b.order + 1}
+                        </span>
+                      </div>
+
+                      {/* Edit & Delete Buttons */}
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => handleOpenEditBanner(b)}
+                          className="p-1.5 rounded-lg bg-white border border-neutral-200 text-neutral-700 hover:text-black hover:bg-neutral-100 cursor-pointer transition-colors"
+                          title="Edit Banner"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteBanner(b._id)}
+                          className="p-1.5 rounded-lg bg-white border border-red-200 text-red-600 hover:bg-red-50 cursor-pointer transition-colors"
+                          title="Delete Banner"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+
         {/* ---------------------------------------------------- */}
         {/* ADD / EDIT PRODUCT MODAL (Supports URL & Device Upload) */}
         {/* ---------------------------------------------------- */}
@@ -3311,6 +3686,217 @@ export default function AdminDashboardClient() {
                   </button>
                   <button type="submit" disabled={savingCoupon} className="bg-black text-white px-5 py-2 rounded-xl font-bold">
                     {savingCoupon ? 'Creating...' : 'Activate Offer'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* ---------------------------------------------------- */}
+        {/* ADD / EDIT BANNER MODAL (Supports Multi-Upload & URL) */}
+        {/* ---------------------------------------------------- */}
+        {bannerModalOpen && (
+          <div className="fixed inset-0 z-50 overflow-y-auto flex sm:items-center justify-center p-3 sm:p-4">
+            <div
+              className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+              onClick={() => setBannerModalOpen(false)}
+            />
+            <div className="relative bg-white rounded-2xl sm:rounded-3xl max-w-xl w-full p-4 sm:p-8 shadow-2xl border border-neutral-200 my-auto sm:my-8 space-y-4 sm:space-y-5 animate-in zoom-in-95 duration-200 max-h-[92vh] overflow-y-auto">
+              <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
+                <div className="flex items-center gap-2">
+                  <ImageIcon className="w-5 h-5 text-rose-500" />
+                  <h3 className="font-black text-lg text-neutral-900">
+                    {editingBannerId ? 'Edit Header Banner' : 'Add Header Banner(s)'}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBannerModalOpen(false)}
+                  className="text-neutral-400 hover:text-black p-1 rounded-full cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSaveBanner} className="space-y-4 text-xs font-medium">
+                {/* Image Upload Mode Switcher */}
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="font-bold uppercase text-neutral-800">
+                      Banner Image(s) *
+                    </label>
+                    <div className="flex items-center gap-1 bg-neutral-100 p-0.5 rounded-lg text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => setBannerImageMode('upload')}
+                        className={`px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
+                          bannerImageMode === 'upload'
+                            ? 'bg-white text-black shadow-xs'
+                            : 'text-neutral-500 hover:text-black'
+                        }`}
+                      >
+                        Device Upload (CDN)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setBannerImageMode('url')}
+                        className={`px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
+                          bannerImageMode === 'url'
+                            ? 'bg-white text-black shadow-xs'
+                            : 'text-neutral-500 hover:text-black'
+                        }`}
+                      >
+                        Image URL
+                      </button>
+                    </div>
+                  </div>
+
+                  {bannerImageMode === 'upload' ? (
+                    <div>
+                      <input
+                        type="file"
+                        ref={bannerFileInputRef}
+                        onChange={handleBannerDeviceUpload}
+                        accept="image/*"
+                        multiple={!editingBannerId}
+                        className="hidden"
+                      />
+                      <button
+                        type="button"
+                        disabled={uploadingImage}
+                        onClick={() => bannerFileInputRef.current?.click()}
+                        className="w-full border-2 border-dashed border-neutral-300 hover:border-black rounded-2xl py-6 px-4 text-center cursor-pointer transition-colors flex flex-col items-center justify-center gap-2 bg-neutral-50/50 hover:bg-neutral-50"
+                      >
+                        <Upload className={`w-6 h-6 ${uploadingImage ? 'animate-bounce text-blue-600' : 'text-neutral-400'}`} />
+                        <div>
+                          <p className="font-bold text-neutral-800">
+                            {uploadingImage ? 'Uploading to Cloudinary...' : 'Click to upload banner photo(s)'}
+                          </p>
+                          <p className="text-[11px] text-neutral-400 mt-0.5">
+                            High resolution JPG, PNG, WEBP. Fast delivery via Cloudinary CDN.
+                          </p>
+                        </div>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <input
+                        type="url"
+                        value={bannerUrlInput}
+                        onChange={(e) => setBannerUrlInput(e.target.value)}
+                        placeholder="https://images.unsplash.com/... or Cloudinary URL"
+                        className="flex-1 bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:border-black"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (bannerUrlInput.trim()) {
+                            setBannerImages((prev) => [...prev, bannerUrlInput.trim()]);
+                            setBannerUrlInput('');
+                          }
+                        }}
+                        className="bg-neutral-900 text-white px-3.5 py-2 rounded-xl text-xs font-bold hover:bg-black cursor-pointer"
+                      >
+                        Add URL
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Thumbnail Previews */}
+                  {bannerImages.length > 0 && (
+                    <div className="grid grid-cols-3 gap-2 mt-3">
+                      {bannerImages.map((img, idx) => (
+                        <div key={idx} className="relative aspect-[16/9] rounded-xl overflow-hidden bg-neutral-100 border border-neutral-200 group">
+                          <Image src={img} alt="Banner Preview" fill className="object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => setBannerImages((prev) => prev.filter((_, i) => i !== idx))}
+                            className="absolute top-1 right-1 bg-black/75 hover:bg-red-600 text-white p-1 rounded-full cursor-pointer transition-colors"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Headline / Title */}
+                <div>
+                  <label className="block font-bold uppercase mb-1">Headline Title (Optional)</label>
+                  <input
+                    type="text"
+                    value={bannerTitle}
+                    onChange={(e) => setBannerTitle(e.target.value)}
+                    placeholder="e.g. Unveil Your Beauty with Every Wear"
+                    className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:border-black"
+                  />
+                </div>
+
+                {/* Subtitle Description */}
+                <div>
+                  <label className="block font-bold uppercase mb-1">Subtitle Description (Optional)</label>
+                  <textarea
+                    rows={2}
+                    value={bannerSubtitle}
+                    onChange={(e) => setBannerSubtitle(e.target.value)}
+                    placeholder="e.g. Curated fashion, tailored silhouettes & timeless lifestyle accessories."
+                    className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:border-black"
+                  />
+                </div>
+
+                {/* CTA Button Text, Link & Order */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block font-bold uppercase mb-1">Button Text</label>
+                    <input
+                      type="text"
+                      value={bannerCtaText}
+                      onChange={(e) => setBannerCtaText(e.target.value)}
+                      placeholder="e.g. See Collections"
+                      className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:border-black"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold uppercase mb-1">Link URL</label>
+                    <input
+                      type="text"
+                      value={bannerCtaLink}
+                      onChange={(e) => setBannerCtaLink(e.target.value)}
+                      placeholder="e.g. /shop or /shop?category=Outerwear"
+                      className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:border-black"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold uppercase mb-1">Display Order</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={bannerOrder}
+                      onChange={(e) => setBannerOrder(e.target.value)}
+                      className="w-full bg-neutral-50 border border-neutral-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:border-black"
+                    />
+                  </div>
+                </div>
+
+                {/* Submit Buttons */}
+                <div className="pt-3 border-t border-neutral-100 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setBannerModalOpen(false)}
+                    className="px-4 py-2.5 rounded-xl border border-neutral-200 text-neutral-600 font-bold hover:bg-neutral-100 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingBanner || uploadingImage}
+                    className="px-5 py-2.5 rounded-xl bg-black hover:bg-neutral-800 text-white font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {savingBanner ? 'Saving...' : editingBannerId ? 'Update Banner' : 'Publish Banner'}
                   </button>
                 </div>
               </form>

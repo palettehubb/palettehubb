@@ -12,6 +12,19 @@ export interface ICategory {
   updatedAt?: string;
 }
 
+export interface IBanner {
+  _id?: string;
+  title?: string;
+  subtitle?: string;
+  image: string;
+  ctaText?: string;
+  ctaLink?: string;
+  order: number;
+  isActive?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface IColorMapping {
   color: string;
   image: string;

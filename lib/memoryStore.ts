@@ -1,4 +1,4 @@
-import { ICategory, IProduct, ISupplier, ICoupon, IOrder } from '@/types';
+import { ICategory, IProduct, ISupplier, ICoupon, IOrder, IBanner } from '@/types';
 
 class MemoryStore {
   public categories: ICategory[] = [];
@@ -6,6 +6,7 @@ class MemoryStore {
   public suppliers: ISupplier[] = [];
   public coupons: ICoupon[] = [];
   public orders: IOrder[] = [];
+  public banners: IBanner[] = [];
 }
 
 declare global {

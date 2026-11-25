@@ -77,7 +77,17 @@ async function getShopData(): Promise<{
     products = memoryStore.products;
   }
 
-  const categories = Array.from(new Set(products.map((p) => p.category)));
+  const categoryNameSet = new Set<string>();
+  // Include defined categories first to preserve curated names and order
+  categoriesData.forEach((c) => {
+    if (c.name) categoryNameSet.add(c.name);
+  });
+  // Include any extra product categories
+  products.forEach((p) => {
+    if (p.category) categoryNameSet.add(p.category);
+  });
+
+  const categories = Array.from(categoryNameSet);
   return { products, categories, categoriesData };
 }
 
