@@ -111,7 +111,7 @@ export default function AdminDashboardClient() {
   const [prodDeliveryInsideDubai, setProdDeliveryInsideDubai] = useState('0');
   const [prodDeliveryOutsideDubai, setProdDeliveryOutsideDubai] = useState('0');
   const [prodTax, setProdTax] = useState('0');
-  
+
   // Image handling in product modal: Device Upload vs URL
   const [imageInputMode, setImageInputMode] = useState<'upload' | 'url'>('upload');
   const [imageUrlInput, setImageUrlInput] = useState('');
@@ -252,7 +252,7 @@ export default function AdminDashboardClient() {
               prev.map((o) => (o._id === updated._id || o.orderNumber === updated.orderNumber ? updated : o))
             );
           }
-        } catch (e) {}
+        } catch (e) { }
       };
     } catch (e) {
       console.warn('Real-time connection error:', e);
@@ -542,10 +542,10 @@ export default function AdminDashboardClient() {
         prev.map((p) =>
           p.slug === editingProductSlug || p._id === editingProductSlug
             ? ({
-                ...p,
-                ...payload,
-                updatedAt: new Date().toISOString(),
-              } as IProduct)
+              ...p,
+              ...payload,
+              updatedAt: new Date().toISOString(),
+            } as IProduct)
             : p
         )
       );
@@ -643,7 +643,7 @@ export default function AdminDashboardClient() {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ slug: parentCat.slug, newSubcategory: chosenSubcategory }),
-        }).catch(() => {});
+        }).catch(() => { });
       }
     }
   };
@@ -1361,7 +1361,7 @@ export default function AdminDashboardClient() {
   return (
     <div className="bg-[#f7f5ee] min-h-screen py-5 sm:py-12 select-none">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        
+
         {/* Toast Notification */}
         {toastMessage && (
           <div className="fixed bottom-6 right-6 z-50 bg-black text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-semibold animate-in slide-in-from-bottom-5 duration-200 border border-neutral-700">
@@ -1434,17 +1434,15 @@ export default function AdminDashboardClient() {
           {/* 1. Inventory */}
           <button
             onClick={() => setActiveTab('inventory')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              activeTab === 'inventory'
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${activeTab === 'inventory'
                 ? 'bg-black text-white shadow-sm'
                 : 'bg-white text-neutral-700 hover:bg-neutral-100 border border-neutral-200'
-            }`}
+              }`}
           >
             <Package className="w-4 h-4" />
             <span>Inventory</span>
-            <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-              totalStockAlerts > 0 ? 'bg-amber-400 text-black' : 'bg-neutral-200 text-neutral-800'
-            }`}>
+            <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${totalStockAlerts > 0 ? 'bg-amber-400 text-black' : 'bg-neutral-200 text-neutral-800'
+              }`}>
               {products.length}
             </span>
           </button>
@@ -1452,11 +1450,10 @@ export default function AdminDashboardClient() {
           {/* 2. Order */}
           <button
             onClick={() => setActiveTab('orders')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              activeTab === 'orders'
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${activeTab === 'orders'
                 ? 'bg-black text-white shadow-sm'
                 : 'bg-white text-neutral-700 hover:bg-neutral-100 border border-neutral-200'
-            }`}
+              }`}
           >
             <ShoppingBag className="w-4 h-4" />
             <span>Order</span>
@@ -1468,11 +1465,10 @@ export default function AdminDashboardClient() {
           {/* 3. Category */}
           <button
             onClick={() => setActiveTab('categories')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              activeTab === 'categories'
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${activeTab === 'categories'
                 ? 'bg-black text-white shadow-sm'
                 : 'bg-white text-neutral-700 hover:bg-neutral-100 border border-neutral-200'
-            }`}
+              }`}
           >
             <Layers className="w-4 h-4" />
             <span>Category</span>
@@ -1484,11 +1480,10 @@ export default function AdminDashboardClient() {
           {/* 4. Supplier */}
           <button
             onClick={() => setActiveTab('suppliers')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              activeTab === 'suppliers'
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${activeTab === 'suppliers'
                 ? 'bg-black text-white shadow-sm'
                 : 'bg-white text-neutral-700 hover:bg-neutral-100 border border-neutral-200'
-            }`}
+              }`}
           >
             <Truck className="w-4 h-4" />
             <span>Supplier</span>
@@ -1500,11 +1495,10 @@ export default function AdminDashboardClient() {
           {/* 5. Best Selling */}
           <button
             onClick={() => setActiveTab('bestselling')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              activeTab === 'bestselling'
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${activeTab === 'bestselling'
                 ? 'bg-black text-white shadow-sm'
                 : 'bg-white text-neutral-700 hover:bg-neutral-100 border border-neutral-200'
-            }`}
+              }`}
           >
             <Flame className="w-4 h-4 text-amber-500" />
             <span>Best Selling</span>
@@ -1516,11 +1510,10 @@ export default function AdminDashboardClient() {
           {/* 6. Offer */}
           <button
             onClick={() => setActiveTab('offers')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              activeTab === 'offers'
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${activeTab === 'offers'
                 ? 'bg-black text-white shadow-sm'
                 : 'bg-white text-neutral-700 hover:bg-neutral-100 border border-neutral-200'
-            }`}
+              }`}
           >
             <Percent className="w-4 h-4 text-emerald-600" />
             <span>Offer</span>
@@ -1532,13 +1525,12 @@ export default function AdminDashboardClient() {
           {/* 7. Alert (Low Stock Warnings) */}
           <button
             onClick={() => setActiveTab('alerts')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              activeTab === 'alerts'
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${activeTab === 'alerts'
                 ? 'bg-red-600 text-white shadow-sm'
                 : totalAlertCount > 0
-                ? 'bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100'
-                : 'bg-white text-neutral-700 hover:bg-neutral-100 border border-neutral-200'
-            }`}
+                  ? 'bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100'
+                  : 'bg-white text-neutral-700 hover:bg-neutral-100 border border-neutral-200'
+              }`}
           >
             <AlertTriangle className="w-4 h-4 text-amber-500" />
             <span>Alert</span>
@@ -1552,11 +1544,10 @@ export default function AdminDashboardClient() {
           {/* 8. Change Banner */}
           <button
             onClick={() => setActiveTab('banners')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              activeTab === 'banners'
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${activeTab === 'banners'
                 ? 'bg-black text-white shadow-sm'
                 : 'bg-white text-neutral-700 hover:bg-neutral-100 border border-neutral-200'
-            }`}
+              }`}
           >
             <ImageIcon className="w-4 h-4 text-rose-500" />
             <span>Change Banner</span>
@@ -1568,11 +1559,10 @@ export default function AdminDashboardClient() {
           {/* 9. Overview */}
           <button
             onClick={() => setActiveTab('overview')}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              activeTab === 'overview'
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${activeTab === 'overview'
                 ? 'bg-black text-white shadow-sm'
                 : 'bg-white text-neutral-700 hover:bg-neutral-100 border border-neutral-200'
-            }`}
+              }`}
           >
             <TrendingUp className="w-4 h-4" />
             <span>Overview</span>
@@ -1625,42 +1615,38 @@ export default function AdminDashboardClient() {
               <div className="flex items-center gap-1.5 flex-wrap">
                 <button
                   onClick={() => setInventoryStockFilter('all')}
-                  className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
-                    inventoryStockFilter === 'all'
+                  className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${inventoryStockFilter === 'all'
                       ? 'bg-black text-white'
                       : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
-                  }`}
+                    }`}
                 >
                   All ({products.length})
                 </button>
                 <button
                   onClick={() => setInventoryStockFilter('in_stock')}
-                  className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${
-                    inventoryStockFilter === 'in_stock'
+                  className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer ${inventoryStockFilter === 'in_stock'
                       ? 'bg-emerald-600 text-white'
                       : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                  }`}
+                    }`}
                 >
                   In Stock ({products.filter((p) => p.stock > LOW_STOCK_THRESHOLD).length})
                 </button>
                 <button
                   onClick={() => setInventoryStockFilter('low')}
-                  className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1 cursor-pointer ${
-                    inventoryStockFilter === 'low'
+                  className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1 cursor-pointer ${inventoryStockFilter === 'low'
                       ? 'bg-amber-600 text-white'
                       : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
-                  }`}
+                    }`}
                 >
                   <AlertTriangle className="w-3 h-3 text-amber-500" />
                   <span>Low Stock ({lowStockProducts.length})</span>
                 </button>
                 <button
                   onClick={() => setInventoryStockFilter('out')}
-                  className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1 cursor-pointer ${
-                    inventoryStockFilter === 'out'
+                  className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1 cursor-pointer ${inventoryStockFilter === 'out'
                       ? 'bg-red-600 text-white'
                       : 'bg-red-50 text-red-700 hover:bg-red-100'
-                  }`}
+                    }`}
                 >
                   <span>Out of Stock ({outOfStockProducts.length})</span>
                 </button>
@@ -1689,13 +1675,12 @@ export default function AdminDashboardClient() {
                       return (
                         <tr
                           key={p._id}
-                          className={`hover:bg-neutral-50/80 transition-colors ${
-                            isOutOfStock
+                          className={`hover:bg-neutral-50/80 transition-colors ${isOutOfStock
                               ? 'bg-red-50/30'
                               : isLowStock
-                              ? 'bg-amber-50/30'
-                              : ''
-                          }`}
+                                ? 'bg-amber-50/30'
+                                : ''
+                            }`}
                         >
                           <td className="py-3.5 flex items-center gap-3">
                             <div className="relative w-11 h-11 rounded-xl overflow-hidden bg-neutral-100 flex-shrink-0 border border-neutral-200/60">
@@ -1907,15 +1892,14 @@ export default function AdminDashboardClient() {
                         </td>
                         <td className="py-4">
                           <span
-                            className={`font-bold px-2.5 py-1 rounded-full text-[10px] ${
-                              ord.orderStatus === 'Delivered'
+                            className={`font-bold px-2.5 py-1 rounded-full text-[10px] ${ord.orderStatus === 'Delivered'
                                 ? 'bg-emerald-100 text-emerald-800'
                                 : ord.orderStatus === 'Shipped'
-                                ? 'bg-blue-100 text-blue-800'
-                                : ord.orderStatus === 'Ordered from Supplier'
-                                ? 'bg-purple-100 text-purple-800'
-                                : 'bg-amber-100 text-amber-800'
-                            }`}
+                                  ? 'bg-blue-100 text-blue-800'
+                                  : ord.orderStatus === 'Ordered from Supplier'
+                                    ? 'bg-purple-100 text-purple-800'
+                                    : 'bg-amber-100 text-amber-800'
+                              }`}
                           >
                             {ord.orderStatus}
                           </span>
@@ -2222,7 +2206,7 @@ export default function AdminDashboardClient() {
 
                         <td className="py-3.5 font-medium text-neutral-600">{p.category}</td>
                         <td className="py-3.5 font-bold text-black">$ {p.price.toFixed(2)}</td>
-                        
+
                         <td className="py-3.5">
                           {p.stock <= 0 ? (
                             <span className="text-red-600 font-bold">Out of stock</span>
@@ -2240,11 +2224,10 @@ export default function AdminDashboardClient() {
                         <td className="py-3.5 text-center">
                           <button
                             onClick={() => handleToggleBestSelling(p)}
-                            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
-                              p.isFeatured
+                            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5 ${p.isFeatured
                                 ? 'bg-amber-500 text-white shadow-xs'
                                 : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
-                            }`}
+                              }`}
                           >
                             <Flame className={`w-3.5 h-3.5 ${p.isFeatured ? 'fill-current' : ''}`} />
                             <span>{p.isFeatured ? 'Best Seller ★' : 'Set as Best Seller'}</span>
@@ -2292,9 +2275,8 @@ export default function AdminDashboardClient() {
               {coupons.map((c) => (
                 <div
                   key={c.code}
-                  className={`bg-white rounded-3xl p-6 border transition-all ${
-                    c.isActive ? 'border-neutral-200 shadow-sm' : 'border-neutral-200/50 opacity-60'
-                  }`}
+                  className={`bg-white rounded-3xl p-6 border transition-all ${c.isActive ? 'border-neutral-200 shadow-sm' : 'border-neutral-200/50 opacity-60'
+                    }`}
                 >
                   <div className="flex items-center justify-between mb-3">
                     <span className="font-mono text-base font-black tracking-wider bg-black text-white px-3 py-1 rounded-xl">
@@ -2302,11 +2284,10 @@ export default function AdminDashboardClient() {
                     </span>
                     <button
                       onClick={() => handleToggleCoupon(c)}
-                      className={`text-[11px] font-bold px-2.5 py-1 rounded-full cursor-pointer ${
-                        c.isActive
+                      className={`text-[11px] font-bold px-2.5 py-1 rounded-full cursor-pointer ${c.isActive
                           ? 'bg-emerald-100 text-emerald-800'
                           : 'bg-neutral-100 text-neutral-600'
-                      }`}
+                        }`}
                     >
                       {c.isActive ? 'Active' : 'Paused'}
                     </button>
@@ -2406,11 +2387,10 @@ export default function AdminDashboardClient() {
                     return (
                       <div
                         key={item._id}
-                        className={`p-4 rounded-2xl border flex items-center justify-between gap-4 ${
-                          isZero
+                        className={`p-4 rounded-2xl border flex items-center justify-between gap-4 ${isZero
                             ? 'bg-red-50/50 border-red-200'
                             : 'bg-amber-50/50 border-amber-200'
-                        }`}
+                          }`}
                       >
                         <div className="flex items-center gap-3">
                           <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-neutral-100 border border-neutral-200 flex-shrink-0">
@@ -2425,9 +2405,8 @@ export default function AdminDashboardClient() {
                             <h5 className="font-bold text-xs text-neutral-900">{item.name}</h5>
                             <p className="text-[10px] text-neutral-500">{item.category}</p>
                             <span
-                              className={`inline-block mt-1 font-bold text-[10px] px-2 py-0.5 rounded-full ${
-                                isZero ? 'bg-red-200 text-red-900' : 'bg-amber-200 text-amber-900'
-                              }`}
+                              className={`inline-block mt-1 font-bold text-[10px] px-2 py-0.5 rounded-full ${isZero ? 'bg-red-200 text-red-900' : 'bg-amber-200 text-amber-900'
+                                }`}
                             >
                               {isZero ? '0 Left (OUT OF STOCK)' : `Only ${item.stock} left in stock`}
                             </span>
@@ -2997,11 +2976,10 @@ export default function AdminDashboardClient() {
                       <button
                         type="button"
                         onClick={() => setImageInputMode('upload')}
-                        className={`px-3 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
-                          imageInputMode === 'upload'
+                        className={`px-3 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${imageInputMode === 'upload'
                             ? 'bg-black text-white'
                             : 'text-neutral-600 hover:text-black'
-                        }`}
+                          }`}
                       >
                         <Upload className="w-3 h-3" />
                         <span>Upload from Device</span>
@@ -3009,11 +2987,10 @@ export default function AdminDashboardClient() {
                       <button
                         type="button"
                         onClick={() => setImageInputMode('url')}
-                        className={`px-3 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
-                          imageInputMode === 'url'
+                        className={`px-3 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${imageInputMode === 'url'
                             ? 'bg-black text-white'
                             : 'text-neutral-600 hover:text-black'
-                        }`}
+                          }`}
                       >
                         <LinkIcon className="w-3 h-3" />
                         <span>By Image URL</span>
@@ -3067,7 +3044,7 @@ export default function AdminDashboardClient() {
                     </div>
                   )}
 
-                    {/* Preview Selected Product Images (Multiple Upload Support) */}
+                  {/* Preview Selected Product Images (Multiple Upload Support) */}
                   {productImages.length > 0 && (
                     <div className="pt-2">
                       <p className="text-[11px] font-bold text-neutral-500 mb-1.5">
@@ -3233,8 +3210,8 @@ export default function AdminDashboardClient() {
                     {savingProduct
                       ? 'Saving...'
                       : editingProductSlug
-                      ? 'Update Product'
-                      : 'Publish to Store'}
+                        ? 'Update Product'
+                        : 'Publish to Store'}
                   </button>
                 </div>
               </form>
@@ -3410,18 +3387,16 @@ export default function AdminDashboardClient() {
                     <button
                       type="button"
                       onClick={() => setCatImageMode('upload')}
-                      className={`px-3 py-1 text-xs rounded-lg font-bold cursor-pointer ${
-                        catImageMode === 'upload' ? 'bg-black text-white' : 'bg-neutral-100 text-neutral-700'
-                      }`}
+                      className={`px-3 py-1 text-xs rounded-lg font-bold cursor-pointer ${catImageMode === 'upload' ? 'bg-black text-white' : 'bg-neutral-100 text-neutral-700'
+                        }`}
                     >
                       Upload File
                     </button>
                     <button
                       type="button"
                       onClick={() => setCatImageMode('url')}
-                      className={`px-3 py-1 text-xs rounded-lg font-bold cursor-pointer ${
-                        catImageMode === 'url' ? 'bg-black text-white' : 'bg-neutral-100 text-neutral-700'
-                      }`}
+                      className={`px-3 py-1 text-xs rounded-lg font-bold cursor-pointer ${catImageMode === 'url' ? 'bg-black text-white' : 'bg-neutral-100 text-neutral-700'
+                        }`}
                     >
                       Image URL
                     </button>
@@ -3490,8 +3465,8 @@ export default function AdminDashboardClient() {
                     {savingCategory
                       ? 'Saving...'
                       : editingCategorySlug
-                      ? 'Save Changes'
-                      : 'Create Category'}
+                        ? 'Save Changes'
+                        : 'Create Category'}
                   </button>
                 </div>
               </form>
@@ -3618,8 +3593,8 @@ export default function AdminDashboardClient() {
                     {savingSupplier
                       ? 'Saving...'
                       : editingSupplierId
-                      ? 'Update Supplier'
-                      : 'Add Supplier'}
+                        ? 'Update Supplier'
+                        : 'Add Supplier'}
                   </button>
                 </div>
               </form>
@@ -3730,22 +3705,20 @@ export default function AdminDashboardClient() {
                       <button
                         type="button"
                         onClick={() => setBannerImageMode('upload')}
-                        className={`px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
-                          bannerImageMode === 'upload'
+                        className={`px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${bannerImageMode === 'upload'
                             ? 'bg-white text-black shadow-xs'
                             : 'text-neutral-500 hover:text-black'
-                        }`}
+                          }`}
                       >
                         Device Upload (CDN)
                       </button>
                       <button
                         type="button"
                         onClick={() => setBannerImageMode('url')}
-                        className={`px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${
-                          bannerImageMode === 'url'
+                        className={`px-2.5 py-1 rounded-md font-semibold transition-all cursor-pointer ${bannerImageMode === 'url'
                             ? 'bg-white text-black shadow-xs'
                             : 'text-neutral-500 hover:text-black'
-                        }`}
+                          }`}
                       >
                         Image URL
                       </button>
@@ -3908,3 +3881,4 @@ export default function AdminDashboardClient() {
     </div>
   );
 }
+//jjkghjkhkkjkjkjkjkj
